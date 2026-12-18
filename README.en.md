@@ -23,7 +23,6 @@ The primary entry point to the API features is the [`Player`](https://developer.
 ### `script` tags
 
 ```html
-<script src="https://unpkg.com/axios/dist/axios.min.js"></script>
 <script src="https://unpkg.com/textalive-app-api/dist/index.js"></script>
 ```
 

@@ -19,7 +19,6 @@ TextAlive App API は `script` タグで Web サイトに読み込んだり、 n
 ### `script` タグによる読み込み
 
 ```html
-<script src="https://unpkg.com/axios/dist/axios.min.js"></script>
 <script src="https://unpkg.com/textalive-app-api/dist/index.js"></script>
 ```
 
