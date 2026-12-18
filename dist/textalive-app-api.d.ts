@@ -504,6 +504,9 @@ export declare class HTMLAudioTimer implements Timer {
   private player;
   private audioElement;
   private handler;
+  private generation;
+  private events;
+  private finishMetadata;
   wait: number;
   get isPlaying(): boolean;
   get position(): number;
@@ -1515,7 +1518,7 @@ export declare interface IPlayer {
    * Force rendering current frame
    * @returns 動画の現在位置 [ms] / Video position [ms]
    */
-  requestStageUpdate(): Promise<number>;
+  requestStageUpdate(invalidate?: boolean): Promise<number>;
   /**
    * プレイヤーを破棄する
    *
@@ -1768,6 +1771,8 @@ export declare interface IRepetitiveSegment extends TimedObject {
  * @public
  */
 export declare interface IRepetitiveSegments {
+  /** Stable group identity from the song analysis. */
+  groupId?: number;
   /** サビかどうか / Whether this repetitive segment info is chorus part or not */
   chorus: boolean;
   /** 繰り返し区間の継続時間 / Duration */
@@ -2138,15 +2143,10 @@ export declare interface IWord extends ITextUnit {
   findIndex(unit: IChar): number;
 }
 
-/**
- * Human-friendly song analysis data.
- *
- * This type replaces the internal `SongInfo.analysis` ({@link SongAnalysis})
- * for use in JSON data entries.  Times are in milliseconds, properties use
- * camelCase, and the opaque tuple types are replaced with plain objects.
- * @public
- */
+/** Song analysis in milliseconds. @public */
 declare interface JsonAnalysis {
+  /** Consecutive frequency intervals per track, starting at time zero */
+  voices?: JsonVoice[][];
   /** Beat information */
   beats?: JsonBeat[];
   /** Chord information */
@@ -2357,6 +2357,8 @@ declare interface JsonLyricsWord {
  * @public
  */
 declare interface JsonSegment {
+  /** Stable identity of the repeated section; distinct groups may have equal durations. */
+  groupId?: number;
   /** Whether this segment is a chorus/hook */
   chorus: boolean;
   /** Segment start time in milliseconds */
@@ -2373,6 +2375,8 @@ declare interface JsonSegment {
  * @public
  */
 declare interface JsonSongData {
+  /** Song duration in milliseconds; absent means unknown. */
+  duration?: number;
   /**
    * Unique string identifier for the song (Songle song code).
    * Required when multiple songs are stored in the same JSON database so
@@ -2393,6 +2397,23 @@ declare interface JsonSongData {
   permalink: string;
   /** Artist name */
   artistName: string;
+}
+
+/**
+ * Human-friendly song analysis data.
+ *
+ * This type replaces the internal `SongInfo.analysis` ({@link SongAnalysis})
+ * for use in JSON data entries.  Times are in milliseconds, properties use
+ * camelCase, and the opaque tuple types are replaced with plain objects.
+ * @public
+ */
+declare interface JsonVoice {
+  /** Length of this consecutive frequency interval in milliseconds */
+  duration: number;
+  /** Current fundamental frequency (Hz); zero represents an unvoiced interval */
+  f0: number;
+  /** Originally recognized fundamental frequency (Hz) */
+  initialF0: number;
 }
 
 /**
@@ -2795,6 +2816,7 @@ export declare interface PhraseData extends UnitData {
  * @public
  */
 export declare class Player implements IPlayer {
+  private disposed;
   /** @inheritDoc */
   get options(): PlayerOptions;
   /** @inheritDoc */
@@ -2928,7 +2950,7 @@ export declare class Player implements IPlayer {
   /** @inheritDoc */
   endVideoSeek(): void;
   /** @inheritDoc */
-  requestStageUpdate(): Promise<number>;
+  requestStageUpdate(invalidate?: boolean): Promise<number>;
   /** @inheritDoc */
   dispose(): void;
 }
